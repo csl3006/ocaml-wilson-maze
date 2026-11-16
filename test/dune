@@ -3,6 +3,16 @@
  (modules test_maze)
  (libraries maze))
 
+; Experiments that write data for the study site. They are slow, so they are
+; built but not run by `dune test`:
+;   dune exec test/uniformity.exe -- site/assets/data
+;   dune exec test/cost.exe -- site/assets/data
+
+(executables
+ (names uniformity cost)
+ (modules uniformity cost)
+ (libraries maze))
+
 ; The same seed must give byte-identical output from the real executable,
 ; and the interactive flow must match the recorded transcript.
 
