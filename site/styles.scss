@@ -1,0 +1,21 @@
+/*-- scss:defaults --*/
+$primary: #1f6feb;
+$font-size-root: 17px;
+$code-block-bg: #f6f8fa;
+
+/*-- scss:rules --*/
+.maze-text pre,
+pre.maze-text {
+  line-height: 1.0;
+  font-size: 0.95rem;
+}
+
+figure img {
+  max-width: 100%;
+  height: auto;
+}
+
+.quarto-title-meta-heading,
+.callout-title-container {
+  font-weight: 600;
+}

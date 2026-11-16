@@ -1,0 +1,30 @@
+project:
+  type: website
+  output-dir: _site
+  resources:
+    - assets/
+
+website:
+  title: "OCaml: A Language Study"
+  site-url: "https://STUDY-URL-TODO.vercel.app"
+  repo-url: "https://github.com/GITHUB-USER-TODO/ocaml-wilson-maze"
+  navbar:
+    left:
+      - { href: index.qmd, text: Home }
+      - { href: study.qmd, text: Language Study }
+      - { href: program.qmd, text: Maze Program }
+    right:
+      - { icon: github, href: "https://github.com/GITHUB-USER-TODO/ocaml-wilson-maze" }
+  page-footer: "Claire Lynch · CSc 372 · Fall 2026"
+
+format:
+  html:
+    theme: [cosmo, styles.scss]
+    toc: true
+    number-sections: true
+    code-copy: true
+    code-overflow: wrap
+    highlight-style: github
+
+bibliography: references.bib
+link-citations: true

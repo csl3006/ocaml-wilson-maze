@@ -1,0 +1,32 @@
+---
+title: "OCaml: A Language Study"
+subtitle: "CSc 372 Project, Part 2 · University of Arizona · Fall 2026"
+author: "Claire Lynch"
+number-sections: false
+toc: false
+---
+
+OCaml is a statically typed, functional-first language from the ML family, developed at Inria in France.
+This site studies OCaml 5.5 through one concrete program: a maze generator that implements Wilson's algorithm [@wilson1996].
+Every claim about the language points to a line of that program, and every figure on the site was drawn by it.
+
+![A 20 x 30 maze produced by the program with seed 372 (`maze --rows 20 --cols 30 --seed 372 --svg site/assets/hero.svg`).](assets/hero.svg){#fig-hero fig-alt="A rectangular maze of 20 rows and 30 columns drawn with black wall lines."}
+
+## Contents {.unnumbered}
+
+| Page | What it covers |
+|:--|:--|
+| [Language Study](study.qmd) | The eight required topics: (a) History, (b) Paradigm, (c) Typing, (d) Control, (e) Semantics, (f) Desirable characteristics, (g) Data abstractions, (h) Syntax. A [PDF version](study.pdf) is rendered from the same source. |
+| [Maze Program](program.qmd) | The Common Program: data model, algorithm, tests, the uniformity experiment and the cost measurements. |
+| [Source code](https://github.com/GITHUB-USER-TODO/ocaml-wilson-maze) | The dune project: `lib/`, `bin/`, `test/`, this site in `site/`. |
+
+## Reproduce everything {.unnumbered}
+
+```sh
+opam switch create 5.5.2 && opam install dune
+git clone https://github.com/GITHUB-USER-TODO/ocaml-wilson-maze
+cd ocaml-wilson-maze
+dune build && dune test      # build, then run the invariant tests
+make samples                 # regenerate every figure in site/assets
+cd site && quarto render     # build this site and the PDF
+```
