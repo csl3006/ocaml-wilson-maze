@@ -3,7 +3,7 @@
 **Language study (public site):** TODO(Claire): paste the Vercel URL here, for example `https://ocaml-study.vercel.app`
 **PDF of the study:** TODO(Claire): `<study URL>/study.pdf`
 
-[![ci](https://github.com/GITHUB-USER-TODO/ocaml-wilson-maze/actions/workflows/ci.yml/badge.svg)](https://github.com/GITHUB-USER-TODO/ocaml-wilson-maze/actions/workflows/ci.yml)
+[![ci](https://github.com/csl3006/ocaml-wilson-maze/actions/workflows/ci.yml/badge.svg)](https://github.com/csl3006/ocaml-wilson-maze/actions/workflows/ci.yml)
 
 CSc 372 Project, Part 2 · University of Arizona · Fall 2026 · Claire Lynch
 

@@ -7,14 +7,14 @@ project:
 website:
   title: "OCaml: A Language Study"
   site-url: "https://STUDY-URL-TODO.vercel.app"
-  repo-url: "https://github.com/GITHUB-USER-TODO/ocaml-wilson-maze"
+  repo-url: "https://github.com/csl3006/ocaml-wilson-maze"
   navbar:
     left:
       - { href: index.qmd, text: Home }
       - { href: study.qmd, text: Language Study }
       - { href: program.qmd, text: Maze Program }
     right:
-      - { icon: github, href: "https://github.com/GITHUB-USER-TODO/ocaml-wilson-maze" }
+      - { icon: github, href: "https://github.com/csl3006/ocaml-wilson-maze" }
   page-footer: "Claire Lynch · CSc 372 · Fall 2026"
 
 format:

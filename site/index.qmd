@@ -18,13 +18,13 @@ Every claim about the language points to a line of that program, and every figur
 |:--|:--|
 | [Language Study](study.qmd) | The eight required topics: (a) History, (b) Paradigm, (c) Typing, (d) Control, (e) Semantics, (f) Desirable characteristics, (g) Data abstractions, (h) Syntax. A [PDF version](study.pdf) is rendered from the same source. |
 | [Maze Program](program.qmd) | The Common Program: data model, algorithm, tests, the uniformity experiment and the cost measurements. |
-| [Source code](https://github.com/GITHUB-USER-TODO/ocaml-wilson-maze) | The dune project: `lib/`, `bin/`, `test/`, this site in `site/`. |
+| [Source code](https://github.com/csl3006/ocaml-wilson-maze) | The dune project: `lib/`, `bin/`, `test/`, this site in `site/`. |
 
 ## Reproduce everything {.unnumbered}
 
 ```sh
 opam switch create 5.5.2 && opam install dune
-git clone https://github.com/GITHUB-USER-TODO/ocaml-wilson-maze
+git clone https://github.com/csl3006/ocaml-wilson-maze
 cd ocaml-wilson-maze
 dune build && dune test      # build, then run the invariant tests
 make samples                 # regenerate every figure in site/assets
