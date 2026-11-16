@@ -220,6 +220,89 @@ Tail recursion: `walk_from`, `erase_loop` and the re-prompting `prompt` (`bin/ma
 Iterators: `Array.iter (start_walk st)`.
 :::
 
+## (e) Semantics {#sec-semantics}
+
+**Scope.** OCaml uses static (lexical) scope: the declaration a name refers to can be found by reading the program text [@mccann2026topic6].
+A `let` binding is visible in the expression after `in`, and a top-level binding is visible in the rest of the module.
+Names are never reassigned.
+A second `let` with the same name *shadows* the first.
+`walk_from` relies on this at line 103: `let len = erase_loop st nxt len in` creates a new `len` for the rest of the branch.
+
+**Closures.** A function value captures the environment where it was defined.
+`svg_tracer` in `bin/main.ml` (line 156) creates two `ref` cells, `count` and `filled`, and returns a function that keeps updating them on every call.
+The cells live as long as the closure does, long after `svg_tracer` has returned.
+
+**Constants.** Literals exist for every base type: `42`, `3.14`, `'#'`, `"maze"`, `true`, `()`.
+Every `let`-bound name is a constant unless its value is a `ref`, an array or a record with mutable fields.
+OCaml has no `const` keyword because none is needed.
+`let max_dimension = 100` in `bin/main.ml` (line 31) can never change.
+Strings have been immutable by default since 4.06 [@ocamlreleases], so `Render_text` draws into mutable `Bytes` and converts each row with `Bytes.to_string` (`lib/render_text.ml`, line 47).
+
+**Storage.** In the course's terms, local variables are stack-dynamic: their storage is bound when a function is called and released when it returns [@mccann2026topic6].
+Integers are unboxed: on a 64-bit machine an `int` is a 63-bit value tagged in one machine word, so it needs no heap allocation [@ocamlmanual].
+Every boxed value, meaning tuples, records, lists, closures, arrays and strings, is heap-dynamic.
+Unlike C, allocation is implicit: `Grid.neighbors` builds a fresh list with `::` on every call and never calls an allocator by name.
+Constant string literals, such as the banner text, are compiled into the executable as static data.
+
+**Garbage collection.** OCaml reclaims memory automatically with a generational collector [@ocamlmanual].
+New values go to a small minor heap by bump allocation, and a copying minor collection moves the survivors to the major heap.
+The major heap is collected by mark-and-sweep.
+In OCaml 5 each domain has its own minor heap, and the major heap is collected by a mostly concurrent collector shared by all domains [@sivaramakrishnan2020].
+Compaction of the major heap returned in 5.2 [@ocamlreleases].
+`Gc.finalise` attaches a finalizer to a value; there is no manual `free`.
+
+::: {.callout-note title="Evidence from the maze program"}
+`maze --rows 100 --cols 100 --seed 3 --stats` measures one large maze with `Gc.quick_stat` before and after generation (`bin/main.ml`, lines 189 to 209):
+
+```text
+{{< include assets/data/gc-100x100.txt >}}
+```
+
+The 73,853 random steps allocated about 1.05 million words, mostly the short neighbor lists from `Grid.neighbors`.
+The default minor heap holds 256k words per domain, so four minor collections are expected, and four occurred.
+No value lived long enough to need a major collection.
+This is the workload generational collection is designed for.
+:::
+
+## (f) Desirable language characteristics {#sec-characteristics}
+
+The course defines four desirable characteristics: efficiency, regularity, security or reliability, and extensibility [@mccann2026topic2].
+OCaml supports each one, with specific weaknesses.
+
+| Characteristic | Supports it | Hinders it | Maze example |
+|:--|:--|:--|:--|
+| Efficiency | Native-code compiler, unboxed `int`s, guaranteed tail calls, inlining with Flambda, fast bump allocation | Boxed floats in some positions, GC work, cost of polymorphic `compare`, array bounds checks | 300,000 mazes for the uniformity test, half of them with depth-first search, ran in 0.41 s |
+| Regularity | Everything is an expression; one pattern language in `let`, `match`, `function` and `try` | Separate float operators; `;` vs `;;` vs `in`; record field names clash between types | One `match` style serves `Grid.wall`, `parse_dimension` and `print_event` |
+| Security / reliability | Type safety, no null (`option`), exhaustiveness warnings, immutability by default, bounds-checked arrays, abstract types | Exceptions are not tracked in types; partial functions such as `List.hd`; `Obj.magic` | No caller can make the passages of `Grid.t` asymmetric |
+| Extensibility | Modules and functors, first-class modules, 5.5 module-dependent functions, ppx metaprogramming, user-defined operators, a C interface, opam packages | No type-directed overloading (no type classes), so generic printing or comparison needs functors or ppx | `Wilson.generate` accepts new behavior through `?on_step` and `?trace` without changing its code |
+
+: OCaml against the course's desirable characteristics. {#tbl-characteristics}
+
+**Efficiency.** Topic 2 splits efficiency into the cost of execution, translation, creation and maintenance [@mccann2026topic2].
+Execution is the strongest: `ocamlopt` produces native code, and the uniformity experiment generated 150,000 Wilson mazes and 150,000 depth-first search mazes in 0.41 seconds on the build machine.
+Translation is fast too: a clean `dune build` of the whole project took under one second on the same machine.
+Creation benefits from inference: `lib/wilson.ml` contains no type annotations on its functions.
+Maintenance benefits from interfaces and exhaustiveness checks, which point to every place a change affects.
+
+**Regularity.** Topic 2 divides regularity into generality, orthogonality and uniformity [@mccann2026topic2].
+OCaml is orthogonal in that every construct is an expression: `if`, `match` and `begin … end` all produce values and can appear wherever a value can.
+Uniformity suffers from the separate operator sets for `int` and `float`, visible in `report_stats` (`bin/main.ml`, line 189).
+Generality suffers in small ways, for example `;` as a sequence operator, `;;` as a top-level terminator and `in` closing a `let`.
+
+**Security and reliability.** The language resists programmer error.
+There is no null pointer; a possibly missing value has type `'a option` and must be matched.
+`Grid.create` rejects an empty grid and every other `Grid` function checks its cell arguments (`lib/grid.ml`, lines 35 to 51), and the type system guarantees no other code can bypass those checks.
+The weakness is that exceptions are invisible in types: nothing in `val connect : t -> int -> int -> unit` says it can raise `Invalid_argument`, so the `.mli` comment must.
+
+**Extensibility.** Programmers add data types with variants and modules, operators with definitions such as `let ( |> ) x f = f x`, and syntax with ppx rewriters.
+Functors generate whole modules from modules, as `Map.Make` does.
+OCaml has no overloading, so `print_event` needs a separate printer for each type it shows.
+
+::: {.callout-note title="Evidence from the maze program"}
+Reliability in practice: `test/test_maze.ml` checks 7,200 mazes for the spanning-tree property, symmetry and rendering, and none of these checks has failed.
+The `?trace` hook added SVG frames, text tracing and the test of loop-free paths without any edit to the algorithm (`lib/wilson.ml`, lines 54 to 57).
+:::
+
 ## References {.unnumbered}
 
 ::: {#refs}
