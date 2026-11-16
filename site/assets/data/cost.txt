@@ -1,0 +1,20 @@
+  5 x 5       25 cells      103.9 steps  4.16 per cell
+ 10 x 10     100 cells      419.5 steps  4.20 per cell
+ 15 x 15     225 cells     1212.5 steps  5.39 per cell
+ 20 x 20     400 cells     2138.9 steps  5.35 per cell
+ 25 x 25     625 cells     3849.9 steps  6.16 per cell
+ 30 x 30     900 cells     4709.9 steps  5.23 per cell
+ 35 x 35    1225 cells     7658.1 steps  6.25 per cell
+ 40 x 40    1600 cells     9959.7 steps  6.22 per cell
+ 45 x 45    2025 cells    12417.6 steps  6.13 per cell
+ 50 x 50    2500 cells    19974.6 steps  7.99 per cell
+ 55 x 55    3025 cells    19569.1 steps  6.47 per cell
+ 60 x 60    3600 cells    25565.4 steps  7.10 per cell
+ 65 x 65    4225 cells    32781.7 steps  7.76 per cell
+ 70 x 70    4900 cells    34182.0 steps  6.98 per cell
+ 75 x 75    5625 cells    40285.5 steps  7.16 per cell
+ 80 x 80    6400 cells    55069.5 steps  8.60 per cell
+ 85 x 85    7225 cells    55528.8 steps  7.69 per cell
+ 90 x 90    8100 cells    71856.7 steps  8.87 per cell
+ 95 x 95    9025 cells    74848.3 steps  8.29 per cell
+100 x 100  10000 cells    94194.5 steps  9.42 per cell

@@ -1,0 +1,26 @@
+Wilson's Maze Generator
+Prints a random maze drawn with '#' for walls and spaces for paths.
+Every maze is a uniform spanning tree of the grid, built with Wilson's
+algorithm (loop-erased random walks). Enter rows and columns, 1 to 100.
+Rows: Please enter a whole number.
+Rows: Please enter a number from 1 to 100.
+Rows: Columns: 
+#################
+# #             #
+# ### ### ##### #
+#     #     #   #
+####### ####### #
+#     # #     # #
+# ### ### ### # #
+# #     # #     #
+####### ##### # #
+#           # # #
+# ####### # # ###
+# #   #   # #   #
+# ### ### ### ###
+# #   #     #   #
+# # # # # # ### #
+#   # # # #     #
+#################
+
+Seed 2026 (run with --seed 2026 to get this maze again)

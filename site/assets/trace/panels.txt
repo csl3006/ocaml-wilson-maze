@@ -1,0 +1,6 @@
+panel-1.svg 001-start
+panel-2.svg 118-step
+panel-3.svg 119-loop
+panel-4.svg 120-erased
+panel-5.svg 195-joined
+panel-6.svg 269-joined

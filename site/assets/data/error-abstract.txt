@@ -1,0 +1,4 @@
+File "peek.ml", line 1, characters 26-30:
+1 | let peek (g : Grid.t) = g.east
+                              ^^^^
+Error: Unbound record field east

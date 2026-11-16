@@ -1,0 +1,3 @@
+generator,mazes,trees,distinct,chi2
+wilson,150000,15,15,15.06
+dfs,150000,15,14,27606.16

@@ -1,0 +1,4 @@
+walk steps:        73853 (7.39 per cell)
+minor collections: 4
+major collections: 0
+minor heap words:  1048568 allocated

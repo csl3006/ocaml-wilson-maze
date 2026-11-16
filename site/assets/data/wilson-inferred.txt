@@ -1,0 +1,28 @@
+type state = {
+  grid : Grid.t;
+  rng : Random.State.t;
+  in_maze : bool array;
+  pos : int array;
+  walk : int array;
+  on_step : int -> int -> unit;
+  trace : (Grid.t -> event -> unit) option;
+}
+and event =
+    Root of int
+  | Start of int
+  | Step of int list
+  | Loop of int list * int list
+  | Erased of int list
+  | Joined of int list
+val emit : state -> int -> (int list -> event) -> unit
+val random_neighbor : state -> int -> int
+val shuffled_cells : Random.State.t -> int -> int array
+val erase_loop : state -> int -> int -> int
+val push : state -> int -> int -> unit
+val walk_from : state -> int -> int
+val carve_path : state -> int -> unit
+val start_walk : state -> int -> unit
+val generate :
+  ?on_step:(int -> int -> unit) ->
+  ?trace:(Grid.t -> event -> unit) ->
+  Random.State.t -> rows:int -> cols:int -> Grid.t
