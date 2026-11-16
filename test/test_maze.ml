@@ -6,7 +6,7 @@
  * Course:       CSc 372 (Comparative Programming Languages), Fall 2026
  * Instructor:   Lester I. McCann
  * TAs:          Muhammad Bilal, Hansen Pranata, Claire Srodawa
- * Due Date:     <Part 2 due date>
+ * Due Date:     November 16, 2026
  *
  * Purpose:      Check that generated mazes are spanning trees, render
  *               correctly and are reproducible from a seed.

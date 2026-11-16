@@ -6,7 +6,7 @@
  * Course:       CSc 372 (Comparative Programming Languages), Fall 2026
  * Instructor:   Lester I. McCann
  * TAs:          Muhammad Bilal, Hansen Pranata, Claire Srodawa
- * Due Date:     <Part 2 due date>
+ * Due Date:     November 16, 2026
  *
  * Purpose:      Implement the maze grid with flat cell indices and two
  *               wall arrays, so that every passage is symmetric by

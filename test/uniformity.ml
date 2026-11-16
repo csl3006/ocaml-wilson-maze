@@ -6,7 +6,7 @@
  * Course:       CSc 372 (Comparative Programming Languages), Fall 2026
  * Instructor:   Lester I. McCann
  * TAs:          Muhammad Bilal, Hansen Pranata, Claire Srodawa
- * Due Date:     <Part 2 due date>
+ * Due Date:     November 16, 2026
  *
  * Purpose:      Test that Wilson's algorithm produces every spanning tree
  *               of the 2 x 3 grid equally often, with a randomized DFS

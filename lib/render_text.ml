@@ -6,7 +6,7 @@
  * Course:       CSc 372 (Comparative Programming Languages), Fall 2026
  * Instructor:   Lester I. McCann
  * TAs:          Muhammad Bilal, Hansen Pranata, Claire Srodawa
- * Due Date:     <Part 2 due date>
+ * Due Date:     November 16, 2026
  *
  * Purpose:      Draw a maze as a (2R+1) x (2C+1) grid of '#' and ' '
  *               characters.

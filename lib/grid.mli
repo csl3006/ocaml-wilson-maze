@@ -6,7 +6,7 @@
  * Course:       CSc 372 (Comparative Programming Languages), Fall 2026
  * Instructor:   Lester I. McCann
  * TAs:          Muhammad Bilal, Hansen Pranata, Claire Srodawa
- * Due Date:     <Part 2 due date>
+ * Due Date:     November 16, 2026
  *
  * Purpose:      Declare the abstract maze grid: a rectangle of cells and
  *               the open passages between neighboring cells.
