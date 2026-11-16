@@ -1,0 +1,119 @@
+---
+title: "OCaml: History, Design, and Semantics"
+subtitle: "CSc 372 Project, Part 2: Language Study"
+author: "Claire Lynch"
+date: last-modified
+abstract: "A study of OCaml 5.5 against the eight topics of the CSc 372 project: history, paradigm, typing, control, semantics, desirable characteristics, data abstractions and syntax. Each claim is grounded in an implementation of Wilson's maze algorithm and in the figures and measurements that program produces."
+format:
+  html: default
+  pdf:
+    documentclass: article
+    geometry: margin=1in
+    number-sections: true
+    colorlinks: true
+    fig-pos: "H"
+---
+
+This study answers the eight questions of the CSc 372 project, numbered 1 to 8 to match items (a) to (h) of the specification.
+The evidence comes from the Common Program, a maze generator built on Wilson's algorithm [@wilson1996].
+Code locations are given as file and line numbers in the project repository.
+The [Maze Program](program.qmd) page describes the program itself.
+
+## (a) History and current status {#sec-history}
+
+OCaml descends from ML, the "meta language" of the LCF theorem prover built by Robin Milner's group at Edinburgh in the 1970s [@gordon1979].
+ML let users write proof tactics as programs, and its type system guaranteed that only valid theorems could be constructed.
+Milner's 1978 paper gave ML its polymorphic type inference [@milner1978].
+
+The French line began at INRIA.
+Caml, short for Categorical Abstract Machine Language, was implemented between 1984 and 1987 by Guy Cousineau, Pierre-Louis Curien and Ascánder Suárez and distributed from 1987 [@ocamlhistory].
+In 1990 and 1991 Xavier Leroy wrote Caml Light, a bytecode interpreter in C, with a garbage collector by Damien Doligez.
+In 1995 Leroy released Caml Special Light, which added an optimizing native-code compiler and a module system in the spirit of Standard ML [@ocamlhistory; @leroy1994].
+In 1996 Didier Rémy and Jérôme Vouillon added a statically typed object system, and the language became Objective Caml [@remy1998].
+In 2000 Jacques Garrigue added labeled and optional arguments and polymorphic variants [@ocamlhistory].
+The official name became OCaml in 2011 [@ocamlhistory], and release 4.00 in 2012 used it throughout [@ocamlreleases].
+
+| Year | Release or event | Main change |
+|:--|:--|:--|
+| 1970s | Edinburgh LCF | ML created as the LCF meta language [@gordon1979] |
+| 1987 | Caml | First public Caml implementation [@ocamlhistory] |
+| 1990 | Caml Light | Bytecode interpreter in C, Doligez's GC |
+| 1995 | Caml Special Light | Native-code compiler, module system |
+| 1996 | Objective Caml | Objects and classes [@remy1998] |
+| 2000 | Objective Caml 3.x | Labels, optional arguments, polymorphic variants |
+| 2010 | 3.12 | First-class modules [@ocamlreleases] |
+| 2012 | 4.00 | GADTs; the name OCaml used everywhere |
+| 2014 | 4.02 | Attributes and extension points for ppx rewriters |
+| 2017 | 4.06 | Strings immutable by default |
+| 2022 | 4.14 | Last 4.x line, still receiving security fixes in 2026 |
+| 2022 | 5.0 | Multicore domains and effect handlers [@sivaramakrishnan2020; @sivaramakrishnan2021] |
+| 2024 | 5.2 | GC compaction restored |
+| 2026 | 5.5 | Module-dependent functions, polymorphic parameters [@ocaml550] |
+
+: OCaml timeline. Release years from the official release notes [@ocamlreleases] unless cited otherwise. {#tbl-timeline}
+
+**Current status.** OCaml 5.5.0 was released on June 19, 2026 [@ocaml550].
+Its headline features are module-dependent functions, polymorphic functions as function arguments, a relocatable compiler, generalized local definitions, external types and garbage collector improvements [@ocamlreleases].
+The newest patch is 5.5.2, released October 23, 2026, with bug and security fixes [@ocamlreleases].
+This study and the maze program use 5.5.2.
+
+**Where to get it.** The official install page directs users to opam, OCaml's package manager, which installs the compiler and libraries into isolated "switches" [@ocamlinstall].
+The commands used for this project on Linux were:
+
+```sh
+opam init -y                                # create ~/.opam
+opam switch create 5.5.2                    # build the 5.5.2 compiler
+eval $(opam env --switch=5.5.2)
+opam install dune ocamlformat               # build tool and formatter
+```
+
+**Interesting facts.** The Rocq Prover, called Coq until its 9.0 release in March 2025, is written in OCaml [@rocqabout; @rocq90].
+The first Rust compiler was written in OCaml before Rust became self-hosting [@rustcdev].
+Jane Street runs its trading systems on OCaml [@minsky2011].
+Meta's Infer static analyzer is written in OCaml [@infer].
+Meta's Flow type checker was also written in OCaml until June 2026, when it shipped a line-by-line port to Rust [@flowrust].
+That port is a reminder that a language's status includes the projects that leave it.
+
+::: {.callout-note title="Evidence from the maze program"}
+The project pins its compiler in `.ocaml-version` (5.5.2), and every source header names "OCaml 5.5 (tested with 5.5.2)".
+The generator relies on two pieces of the history above.
+It uses the module system from Caml Special Light to hide `Grid.t` (`lib/grid.mli`, line 34).
+It uses OCaml 5's domain-local random number generator design by passing an explicit `Random.State.t` (`lib/wilson.mli`, line 51) [@ocamlrandom].
+:::
+
+## (b) Paradigm {#sec-paradigm}
+
+OCaml is multi-paradigm and functional first.
+Functions are values, bindings are immutable by default, every construct is an expression, and recursion is the primary way to repeat [@ocamlmanual].
+Imperative features are first-class too: `ref` cells, mutable arrays and record fields, `for` and `while` loops, and sequencing with `;`.
+An object system with classes and structurally typed objects is the "O" in OCaml [@remy1998].
+The standard library is organized as modules and functors rather than classes, and the maze program follows that style.
+
+**Functional evidence.** Higher-order functions do the iteration.
+`Wilson.generate` starts every walk with `Array.iter (start_walk st) (shuffled_cells rng n)` (`lib/wilson.ml`, line 153), a partial application passed to a library iterator.
+`Grid.passage_count` counts open walls with `Array.fold_left` (`lib/grid.ml`, line 90).
+The renderers are pure from the caller's view: `Render_text.lines` takes a grid and returns a fresh `string list`.
+
+**Imperative evidence.** The core of Wilson's algorithm mutates arrays in place.
+`walk`, `pos` and `in_maze` are `int array` and `bool array` values updated with `<-` (`lib/wilson.ml`, lines 76 to 124).
+`Render_text.lines` writes characters into `Bytes` buffers with `Bytes.set` (`lib/render_text.ml`, line 31).
+The command-line parser in `bin/main.ml` uses `ref` cells because the standard `Arg` module is designed around them (lines 55 to 57).
+
+**Object-oriented evidence.** OCaml supports classes with inheritance and objects whose types are inferred from the methods they have [@remy1998].
+The maze program defines no classes.
+An abstract type behind a module signature gives the same encapsulation for `Grid.t`, with less syntax and no dynamic dispatch.
+
+**Why each style where it is.** Wilson's algorithm performs tens of thousands of random steps for a large maze, and each step reads and writes `pos` and `walk`.
+Mutable arrays give $O(1)$ updates with no allocation, so the imperative core is the efficient choice.
+The loops around those updates are still written as tail-recursive functions, so no loop variable is ever reassigned.
+Rendering and testing have no such pressure, so they stay functional, which makes them easy to test: `test/test_maze.ml` checks the renderer's output with plain equality.
+
+::: {.callout-note title="Evidence from the maze program"}
+`lib/wilson.ml` lines 92 to 113 combine both paradigms in one function: `walk_from` is tail-recursive and immutable in its own variables (`cur`, `nxt`, `len`) while it mutates the shared arrays in `st`.
+`bin/main.ml` line 187 builds a closure that runs a list of tracers: `Some (fun g e -> List.iter (fun f -> f g e) fs)`.
+:::
+
+## References {.unnumbered}
+
+::: {#refs}
+:::
