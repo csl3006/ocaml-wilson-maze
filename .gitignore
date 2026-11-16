@@ -1,0 +1,14 @@
+_build/
+*.install
+turnin/
+site/_site/
+site/.quarto/
+site/*_files/
+site/study.pdf
+site/study.tex
+*.cmi
+*.cmo
+*.cmx
+*.o
+/maze
+.vercel

@@ -1,0 +1,6 @@
+; Unwrapped so the modules are plain Grid, Wilson, ... exactly as in the
+; flat turnin bundle, which is compiled without dune.
+
+(library
+ (name maze)
+ (wrapped false))
