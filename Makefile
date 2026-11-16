@@ -38,8 +38,7 @@ turnin:
 # dependency order. Objects go to a scratch directory to keep the tree clean.
 native:
 	mkdir -p _native && cp $(SOURCES) _native/
-	cd _native && ocamlfind ocamlopt -o ../maze $(notdir $(SOURCES)) 2>/dev/null \
-	  || (cd _native && ocamlopt -o ../maze $(notdir $(SOURCES)))
+	cd _native && ocamlopt -o ../maze $(notdir $(SOURCES))
 	rm -rf _native
 
 fmt:
