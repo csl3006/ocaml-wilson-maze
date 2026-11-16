@@ -113,6 +113,113 @@ Rendering and testing have no such pressure, so they stay functional, which make
 `bin/main.ml` line 187 builds a closure that runs a list of tracers: `Some (fun g e -> List.iter (fun f -> f g e) fs)`.
 :::
 
+## (c) Typing system {#sec-typing}
+
+OCaml is statically and strongly typed.
+Every expression has one type, checked at compile time, and the language performs no implicit conversions [@ocamlmanual].
+Integer and floating-point arithmetic use different operators, so `1 + 2.0` is rejected.
+This is the compiler's response, captured by the project's sample script:
+
+```text
+{{< include assets/data/error-mixed.txt >}}
+```
+
+**Declarations are optional.** OCaml uses Hindley-Milner type inference: the compiler computes the most general type of every expression from how it is used [@hindley1969; @milner1978; @damas1982].
+"Most general" means the type cannot be made more polymorphic without becoming wrong.
+Let-bound definitions are generalized, so a function such as `List.length` works on lists of any element type.
+Compiling `lib/wilson.ml` with no interface file (`ocamlopt -i`) prints the types the compiler inferred, with no annotation in the source:
+
+```ocaml
+val erase_loop : state -> int -> int -> int
+val walk_from : state -> int -> int
+val generate :
+  ?on_step:(int -> int -> unit) ->
+  ?trace:(Grid.t -> event -> unit) ->
+  Random.State.t -> rows:int -> cols:int -> Grid.t
+```
+
+The interface file `lib/wilson.mli` then declares only `event` and `generate`.
+Declarations are a choice made for documentation and information hiding, not a requirement of the compiler.
+
+**New types.** Programmers can define records, variants (algebraic data types), polymorphic variants, generalized algebraic data types (GADTs), abstract types through signatures, object types and type abbreviations [@ocamlmanual].
+The maze program uses four of these.
+`Grid.t` is a record (`lib/grid.ml`, line 33) exported as an abstract type.
+`Wilson.event` is a variant with six constructors (`lib/wilson.mli`, line 38).
+`Grid.wall` returns the polymorphic variants `` `East `` and `` `South `` without declaring a type for them (`lib/grid.ml`, lines 68 to 73).
+`bin/main.ml` defines a record `config` for the command-line options (line 38).
+
+**First-class functions.** Functions are values, curried by default, and partially applicable.
+`Array.iter (start_walk st)` passes a partial application of a two-argument function.
+`Wilson.generate` takes the optional function arguments `?on_step` and `?trace`; the cost experiment passes a closure that increments a counter (`test/cost.ml`, line 38).
+
+**Labels and options.** Labeled arguments such as `~rows ~cols` are part of a function's type, so swapping rows and columns at a call site is a type error rather than a silent bug.
+
+**Caveat.** `Obj.magic : 'a -> 'b` can convert any value to any type.
+The standard library documents the `Obj` module as operations on internal representations, not for normal use [@ocamlmanual].
+The maze program never uses it, so its type safety holds.
+
+::: {.callout-note title="Evidence from the maze program"}
+`bin/main.ml` line 191 converts with `float_of_int steps /. float_of_int cells` because `/` works only on `int`.
+`parse_dimension` (line 101) returns `(int, string) result`, so the type forces every caller to handle the error case.
+:::
+
+## (d) Control structures {#sec-control}
+
+OCaml's control structures are expressions.
+Selection uses `if … then … else`, whose two branches must have the same type, and `match`, which tests a value against patterns.
+Patterns can carry `when` guards, and the compiler warns when a `match` misses a case.
+Repetition uses recursion, `for` loops counting `to` or `downto`, `while` loops, and higher-order iterators such as `Array.iter` [@ocamlmanual].
+
+**Selection.** `Grid.connect` dispatches on the wall between two cells:
+
+```ocaml
+(* lib/grid.ml, lines 77 to 81 *)
+let connect g a b =
+  match wall g a b with
+  | Some (`East, i) -> g.east.(i) <- true
+  | Some (`South, i) -> g.south.(i) <- true
+  | None -> invalid_arg "Grid.connect: cells are not adjacent"
+```
+
+Removing the `None` case makes the compiler print warning 8, "this pattern-matching is not exhaustive", and name the missing case.
+
+**Repetition.** OCaml guarantees that a call in tail position reuses the caller's stack frame.
+Since 4.14 this holds for calls with up to 64 arguments on every architecture [@ocamlreleases].
+A tail-recursive function therefore runs in constant stack space, like a loop.
+
+**Tail recursion against `while`.** The walk could be written with a `while` loop and two `ref` cells:
+
+```ocaml
+(* Rejected alternative *)
+let walk_from st len0 =
+  let len = ref len0 in
+  while not st.in_maze.(st.walk.(!len - 1)) do
+    let nxt = random_neighbor st st.walk.(!len - 1) in
+    if st.pos.(nxt) >= 0 then len := erase_loop st nxt !len
+    else begin push st nxt !len; incr len end
+  done;
+  !len
+```
+
+The program keeps the tail-recursive version (`lib/wilson.ml`, lines 92 to 113).
+It has no mutable loop variables, the exit test is the first line, and the result is the function's value.
+The `while` version must dereference `len` six times, and its result is a separate statement after the loop.
+
+**Missing on purpose.** OCaml has no `break`, `continue` or early `return`.
+A recursive function stops by not calling itself, as `erase_loop` does when the walk's top is the revisited cell (line 78).
+Exceptions cover non-local exits: `read_line` raises `End_of_file` when input ends, and `dimension` in `bin/main.ml` catches it to exit with a message (lines 130 to 134).
+
+**Advanced control.** OCaml 5.0 added effect handlers, which let a computation suspend and later resume, and support generators, coroutines and lightweight threads [@sivaramakrishnan2021].
+The maze program does not need them.
+
+::: {.callout-note title="Evidence from the maze program"}
+The program uses every repetition form.
+Tail recursion: `walk_from`, `erase_loop` and the re-prompting `prompt` (`bin/main.ml`, line 108).
+`for … downto`: the Fisher-Yates shuffle (`lib/wilson.ml`, line 66).
+`while`: the breadth-first search in `test/test_maze.ml` (line 40).
+Iterators: `Array.iter (start_walk st)`.
+:::
+
 ## References {.unnumbered}
 
 ::: {#refs}
