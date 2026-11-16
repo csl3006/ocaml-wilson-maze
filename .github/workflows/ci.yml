@@ -1,0 +1,20 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch: {}
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ocaml/setup-ocaml@v3
+        with:
+          ocaml-compiler: "5.5"
+      - run: opam install dune --yes
+      - run: opam exec -- dune build
+      - run: opam exec -- dune test
+      # The flat bundle must build with one plain compiler call, as on lectura.
+      - run: opam exec -- make native && ./maze --rows 5 --cols 5 --seed 372
