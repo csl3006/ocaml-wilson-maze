@@ -1,0 +1,278 @@
+---
+title: "The Maze Program"
+subtitle: "Wilson's algorithm in OCaml 5.5"
+author: "Claire Lynch"
+date: last-modified
+---
+
+## Problem
+
+The program prints its purpose, asks for a number of rows $R$ and columns $C$ (each 1 to 100), and prints a random maze of `#` walls and spaces.
+A maze here is a *spanning tree* of the $R \times C$ grid graph: cells are vertices, open walls are edges, and every pair of cells is joined by exactly one path.
+Wilson's algorithm picks which $RC - 1$ walls to open so that every spanning tree is equally likely [@wilson1996].
+
+## Data model
+
+Cell $(r, c)$ with $0 \le r < R$ and $0 \le c < C$ is the integer $i = rC + c$.
+Passages are two `bool array`s of length $RC$: `east.(i)` is the wall between $i$ and $i+1$, and `south.(i)` is the wall between $i$ and $i+C$.
+Each wall is stored once, so the passage from $a$ to $b$ cannot disagree with the passage from $b$ to $a$.
+The record holding these arrays is the abstract type `Grid.t`; only `lib/grid.ml` can see its fields.
+
+```ocaml
+(* lib/grid.ml, line 33 *)
+type t = { rows : int; cols : int; east : bool array; south : bool array }
+```
+
+@fig-modules shows how the modules depend on each other.
+`bin/main.ml` is the only module that reads input or prints.
+
+```{mermaid}
+%%| label: fig-modules
+%%| fig-cap: "Module architecture. Arrows point from a module to the modules it uses."
+flowchart LR
+  main["bin/main.ml"] --> Wilson
+  main --> Render_text
+  main --> Render_svg
+  Wilson --> Grid
+  Render_text --> Grid
+  Render_svg --> Grid
+```
+
+## Algorithm
+
+One random cell starts the maze.
+The cells are then visited in a shuffled order, and every cell not yet in the maze starts a random walk.
+The walk moves to a uniformly random neighbor at each step.
+When it steps onto a cell it already visited, the loop it just closed is erased.
+When it reaches a cell in the maze, the remaining loop-free path is carved in.
+
+```text
+in_maze[random cell] := true
+for start in shuffle(all cells):
+    if in_maze[start]: continue
+    walk := [start]; pos[start] := 0; cur := start
+    while not in_maze[cur]:
+        nxt := uniform random neighbor of cur
+        if pos[nxt] >= 0:                      -- the walk hit itself: erase the loop
+            while top(walk) != nxt: pos[pop(walk)] := -1
+        else:
+            pos[nxt] := length(walk); push(walk, nxt)
+        cur := nxt
+    connect consecutive cells of walk; mark them in_maze; reset pos
+```
+
+The array `pos` stores each cell's index in the current walk, or $-1$.
+It finds a revisit in $O(1)$, and each erased cell was pushed once, so erasure costs amortized $O(1)$ per step.
+The OCaml version writes both inner loops as tail-recursive functions:
+
+```ocaml
+(* lib/wilson.ml, lines 76 to 113 (comments trimmed) *)
+let rec erase_loop st nxt len =
+  let top = st.walk.(len - 1) in
+  if top = nxt then len
+  else begin
+    st.pos.(top) <- -1;
+    erase_loop st nxt (len - 1)
+  end
+
+let rec walk_from st len =
+  let cur = st.walk.(len - 1) in
+  if st.in_maze.(cur) then len
+  else begin
+    let nxt = random_neighbor st cur in
+    st.on_step cur nxt;
+    if st.pos.(nxt) >= 0 then begin
+      ... (* report the loop to the tracer *)
+      let len = erase_loop st nxt len in
+      walk_from st len
+    end
+    else begin
+      push st nxt len;
+      walk_from st (len + 1)
+    end
+  end
+```
+
+@fig-walk replays one run on a $5 \times 5$ grid.
+The root is cell $(4, 0)$ and the first walk starts at $(1, 2)$.
+At event 119 the walk returns to its own start after 12 steps, so the whole loop is erased and the walk restarts from $(1, 2)$.
+
+::: {#fig-walk layout-ncol=3}
+
+![Event 1: the first walk starts at (1, 2); the root (4, 0) is shaded.](assets/trace/panel-1.svg){#fig-walk-a}
+
+![Event 118: a 12-step walk, drawn in blue.](assets/trace/panel-2.svg){#fig-walk-b}
+
+![Event 119: the next step reaches (1, 2) again, closing the red loop.](assets/trace/panel-3.svg){#fig-walk-c}
+
+![Event 120: the loop is erased and only the start remains.](assets/trace/panel-4.svg){#fig-walk-d}
+
+![Event 195: the first loop-free path joins the maze.](assets/trace/panel-5.svg){#fig-walk-e}
+
+![Event 269: the last path joins and the maze is complete.](assets/trace/panel-6.svg){#fig-walk-f}
+
+Walk and prune panels from `maze --rows 5 --cols 5 --seed 372 --trace-svg DIR`. Blue is the current walk, red is a loop about to be erased, gray cells are in the maze.
+:::
+
+Wilson's paper uses a shorter variant: each cell remembers only the direction in which the walk last left it, and following those pointers from the start traces the loop-erased path [@wilson1996].
+Overwriting a pointer erases a loop implicitly.
+That version produces the same distribution with less code.
+This program keeps the explicit stack because each `Loop` and `Erased` event then corresponds to one panel of @fig-walk.
+
+## Output
+
+The text renderer draws a $(2R+1) \times (2C+1)$ character grid.
+Cell $(r, c)$ is the space at character position $(2r+1, 2c+1)$, an open east wall is the space at $(2r+1, 2c+2)$, and an open south wall is the space at $(2r+2, 2c+1)$.
+@lst-maze5 shows the $5 \times 5$ maze from the same seed as @fig-walk.
+
+::: {#lst-maze5}
+
+```{.text .maze-text}
+{{< include assets/maze-5x5.txt >}}
+```
+
+Output of `maze --rows 5 --cols 5 --seed 372`.
+:::
+
+A sample interactive run, with the invalid inputs `12x` and `0` rejected before the size 8 by 8 is accepted (seed 2026):
+
+```{.text .maze-text}
+{{< include assets/sample-run.txt >}}
+```
+
+## Correctness
+
+A maze is correct exactly when its passages form a spanning tree: $RC - 1$ open walls and every cell reachable from cell 0.
+A connected graph with $n$ vertices and $n - 1$ edges has no cycles, so the two checks together prove the tree property.
+`dune test` runs `test/test_maze.ml`, which uses only the standard library's `assert`:
+
+| Test | Check | Sizes and seeds |
+|:--|:--|:--|
+| Edge count | `Grid.passage_count g = R*C - 1` | all $R, C$ in 1 to 12, seeds 1 to 50 (7,200 mazes) |
+| Connectivity | breadth-first search from cell 0 reaches all $RC$ cells | same |
+| Symmetry | `is_open g a b = is_open g b a` for all adjacent pairs | same |
+| Render shape | $2R+1$ lines of $2C+1$ characters, border all `#` | same |
+| Render count | spaces $= RC$ cells $+ (RC - 1)$ passages | same |
+| Render positions | every passage appears at its character position | same |
+| Determinism | equal seeds give byte-identical output | 20 seeds, plus two runs of the real executable |
+| Edge cases | $1 \times 1$, $1 \times N$ and $N \times 1$ run and render | $N$ in 1 to 20 |
+| Tracing | the tracer does not change the maze; carved paths are loop-free | $9 \times 11$, seed 99 |
+| Interactive flow | prompts, rejections and output match a recorded transcript | seed 372 |
+
+## Uniformity experiment
+
+Wilson's theorem says every spanning tree $T$ of the grid graph $G$ appears with the same probability:
+$$
+\Pr[\text{output} = T] = \frac{1}{\tau(G)}, \qquad \tau(G) = \text{number of spanning trees of } G.
+$$
+The $2 \times 3$ grid has 7 interior walls and $\tau = 15$ spanning trees; `test/uniformity.ml` confirms the count by checking all $2^7 = 128$ wall subsets.
+It then generates $N = 150{,}000$ mazes with seeds 1 to 150,000, encodes each as a 7-bit mask of open walls, and counts each mask.
+With expected count $E = N/15 = 10{,}000$, Pearson's statistic is
+$$
+\chi^2 = \sum_{k=1}^{15} \frac{(O_k - E)^2}{E}.
+$$
+
+Wilson's algorithm produced all 15 trees and $\chi^2 = 15.06$.
+With 14 degrees of freedom the 1% critical value is 29.14 and the p-value is 0.37, so the test finds no departure from uniformity.
+Every count is within 2.3% of 10,000; 13 of the 15 lie inside $\pm 2$ standard errors ($\pm 1.93\%$), close to the 95% expected by chance.
+
+A randomized depth-first search maze, the usual alternative, fails the same test with $\chi^2 = 27{,}606$.
+It never produces tree 2 (mask 47), the "H" shape whose two unused walls each join cells in different branches.
+A depth-first search tree cannot leave such a cross edge unused, because in an undirected graph every non-tree edge of a depth-first search tree joins a vertex to one of its ancestors [@clrs2022].
+
+```{ojs}
+//| echo: false
+//| label: fig-uniformity
+//| fig-cap: "Deviation of each tree's count from the expected 10,000 among 150,000 mazes (seeds 1 to 150,000). Wilson: chi-squared 15.06, uniform. Randomized DFS: chi-squared 27,606, never produces tree 2. The gray band is plus or minus 2 standard errors (1.93%)."
+wilson = FileAttachment("assets/data/uniformity.csv").csv({typed: true})
+dfs = FileAttachment("assets/data/uniformity-dfs.csv").csv({typed: true})
+rows = [
+  ...wilson.map(d => ({...d, generator: "Wilson", dev: 100 * (d.count - 10000) / 10000})),
+  ...dfs.map(d => ({...d, generator: "Randomized DFS", dev: 100 * (d.count - 10000) / 10000}))
+]
+Plot.plot({
+  width: 720,
+  height: 360,
+  facet: {data: rows, y: "generator", label: null},
+  x: {label: "spanning tree", tickFormat: d => d},
+  y: {label: "deviation from expected (%)", grid: true},
+  marks: [
+    Plot.rect([0], {x1: 0.5, x2: 15.5, y1: -1.93, y2: 1.93, fill: "#d0d0d0", fillOpacity: 0.6}),
+    Plot.barY(rows, {x: "tree", y: "dev", fill: d => d.generator === "Wilson" ? "#1f6feb" : "#8c959f", fy: "generator"}),
+    Plot.ruleY([0])
+  ]
+})
+```
+
+{{< include assets/data/uniformity.md >}}
+
+: Observed counts for every spanning tree of the $2 \times 3$ grid, 150,000 mazes per generator. {#tbl-uniformity}
+
+## Cost
+
+The cost of Wilson's algorithm is its number of random-walk steps.
+Wilson proved that the expected number of steps equals the mean commute time of the random walk between the root and a vertex drawn from the walk's stationary distribution [@wilson1996].
+Commute time equals $2m$ times the effective resistance between the two vertices, and a two-dimensional mesh has resistance $\Theta(\log n)$ [@chandra1996].
+With $m \approx 2n$ edges, steps per cell should therefore grow like $\ln n$.
+
+`test/cost.ml` counts steps through the `on_step` hook for square mazes of side 5 to 100, 20 seeds each.
+@fig-cost plots the mean.
+A $100 \times 100$ maze took 94,195 steps on average, or 9.42 steps per cell.
+From 400 cells up, steps per cell stay between 0.77 and 1.02 times $\ln n$.
+The curve is noisy because single runs vary widely: 20 seeds per size leave a large spread in each mean.
+
+```{ojs}
+//| echo: false
+//| label: fig-cost
+//| fig-cap: "Random-walk steps per cell grow like ln n (dashed). Mean of 20 seeds per size, sides 5 to 100; 9.42 steps per cell at 10,000 cells."
+cost = FileAttachment("assets/data/cost.csv").csv({typed: true})
+Plot.plot({
+  width: 720,
+  height: 360,
+  x: {type: "log", label: "cells (n, log scale)"},
+  y: {label: "steps per cell", domain: [0, 10], grid: true},
+  marks: [
+    Plot.line(cost, {x: "cells", y: d => Math.log(d.cells), stroke: "#8c959f", strokeDasharray: "4 4"}),
+    Plot.text(cost.slice(-1), {x: "cells", y: d => Math.log(d.cells), text: () => "ln n", dx: 14, fill: "#57606a"}),
+    Plot.line(cost, {x: "cells", y: d => d.steps / d.cells, stroke: "#1f6feb"}),
+    Plot.dot(cost, {x: "cells", y: d => d.steps / d.cells, fill: "#1f6feb"})
+  ]
+})
+```
+
+{{< include assets/data/cost.md >}}
+
+: Mean random-walk steps per maze size, 20 seeds each. {#tbl-cost}
+
+Memory is $O(RC)$: the two wall arrays plus `in_maze`, `pos` and `walk`, each of length $RC$.
+
+## Build and run
+
+```sh
+dune build                       # compile lib/, bin/ and test/
+dune test                        # run the invariant tests
+dune exec maze                   # interactive run
+dune exec maze -- --rows 20 --cols 30 --seed 372 --svg maze.svg
+dune exec maze -- --rows 5 --cols 5 --seed 372 --trace
+dune exec test/uniformity.exe    # uniformity experiment (writes site/assets/data)
+dune exec test/cost.exe          # cost experiment
+```
+
+Every option is optional, so a plain `maze` behaves exactly as the assignment specifies.
+
+| Flag | Effect |
+|:--|:--|
+| `--rows N`, `--cols N` | Give the size on the command line (1 to 100) and skip the prompt |
+| `--seed N` | Reproducible maze; without it the program draws a seed and prints it |
+| `--doors` | Open an entrance at the top left and an exit at the bottom right |
+| `--svg FILE` | Also draw the maze as SVG |
+| `--trace` | Print every walk step, loop and erasure |
+| `--trace-svg DIR` | Write one SVG frame per algorithm event |
+| `--stats` | Report walk steps and garbage collector activity |
+
+On lectura, the flat bundle in `turnin/` builds with one compiler call and no build tool:
+
+```sh
+ocamlopt -o maze grid.mli grid.ml wilson.mli wilson.ml render_text.mli render_text.ml \
+  render_svg.mli render_svg.ml main.ml
+```
