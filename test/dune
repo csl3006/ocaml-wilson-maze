@@ -1,0 +1,34 @@
+(test
+ (name test_maze)
+ (modules test_maze)
+ (libraries maze))
+
+; The same seed must give byte-identical output from the real executable,
+; and the interactive flow must match the recorded transcript.
+
+(rule
+ (with-stdout-to
+  run1.txt
+  (run %{exe:../bin/main.exe} --rows 12 --cols 30 --seed 2026)))
+
+(rule
+ (with-stdout-to
+  run2.txt
+  (run %{exe:../bin/main.exe} --rows 12 --cols 30 --seed 2026)))
+
+(rule
+ (alias runtest)
+ (action
+  (diff run1.txt run2.txt)))
+
+(rule
+ (with-stdout-to
+  interactive.out
+  (with-stdin-from
+   interactive.in
+   (run %{exe:../bin/main.exe} --seed 372))))
+
+(rule
+ (alias runtest)
+ (action
+  (diff interactive.expected interactive.out)))
