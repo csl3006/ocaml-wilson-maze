@@ -6,7 +6,7 @@ project:
 
 website:
   title: "OCaml: A Language Study"
-  site-url: "https://STUDY-URL-TODO.vercel.app"
+  site-url: "https://github.com/csl3006/ocaml-wilson-maze"
   repo-url: "https://github.com/csl3006/ocaml-wilson-maze"
   navbar:
     left:

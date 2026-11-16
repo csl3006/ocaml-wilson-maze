@@ -270,7 +270,7 @@ Every option is optional, so a plain `maze` behaves exactly as the assignment sp
 | `--trace-svg DIR` | Write one SVG frame per algorithm event |
 | `--stats` | Report walk steps and garbage collector activity |
 
-On lectura, the flat bundle in `turnin/` builds with one compiler call and no build tool:
+The flat bundle in `turnin/` builds with one compiler call and no build tool (for the later laptop demo; OCaml does not need to be on lectura):
 
 ```sh
 ocamlopt -o maze grid.mli grid.ml wilson.mli wilson.ml render_text.mli render_text.ml \

@@ -4,8 +4,8 @@
 #   make test       run the invariant tests
 #   make run        run the program interactively
 #   make samples    regenerate every figure and data file in site/assets
-#   make site       render the Quarto study (HTML and PDF)
-#   make turnin     create the flat turnin/ bundle for lectura
+#   make site       optional: render the Quarto study (HTML and PDF)
+#   make turnin     create the flat turnin/ bundle (DUE_DATE defaults to November 16, 2026)
 #   make native     build ./maze with one ocamlopt call, no dune needed
 
 SOURCES = lib/grid.mli lib/grid.ml lib/wilson.mli lib/wilson.ml \

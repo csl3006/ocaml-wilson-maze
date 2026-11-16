@@ -1,20 +1,13 @@
 # Wilson's Maze Generator in OCaml
 
-**Language study (public site):** TODO(Claire): paste the Vercel URL here, for example `https://ocaml-study.vercel.app`
-**PDF of the study:** TODO(Claire): `<study URL>/study.pdf`
+**Language study:** [STUDY.md](STUDY.md)  
+**PDF of the study:** [docs/study.pdf](docs/study.pdf)
 
 [![ci](https://github.com/csl3006/ocaml-wilson-maze/actions/workflows/ci.yml/badge.svg)](https://github.com/csl3006/ocaml-wilson-maze/actions/workflows/ci.yml)
 
 CSc 372 Project, Part 2 · University of Arizona · Fall 2026 · Claire Lynch
 
-## Part 1 information
-
-| Item | Value |
-|:--|:--|
-| Name | Claire Lynch |
-| Language | OCaml 5.5 (developed and tested with 5.5.2) |
-| Translator | TODO(Claire): the translator URL from Part 1 (for example https://ocaml.org/install or the compiler you named) |
-| Why I chose OCaml | TODO(Claire): your reasons from Part 1 |
+Part 2 is due November 16, 2026, at the beginning of class. Part 3 is due December 7, 2026, at the beginning of class. Part 1 information was already submitted to the TAs.
 
 ## What the program does
 
@@ -34,11 +27,10 @@ dune test               # invariant tests (spanning tree, symmetry, rendering, d
 dune exec maze          # interactive run
 ```
 
-Without dune, from the flat turnin bundle (this is how it builds on lectura):
+Without dune, from the flat turnin bundle (one compiler call):
 
 ```sh
-ocamlopt -o maze grid.mli grid.ml wilson.mli wilson.ml render_text.mli render_text.ml \
-  render_svg.mli render_svg.ml main.ml
+ocamlopt -o maze grid.mli grid.ml wilson.mli wilson.ml render_text.mli render_text.ml   render_svg.mli render_svg.ml main.ml
 ./maze
 ```
 
@@ -100,7 +92,10 @@ lib/render_svg.*       SVG output and algorithm trace frames
 test/test_maze.ml      invariant tests (dune test)
 test/uniformity.ml     chi-squared uniformity experiment on the 2 x 3 grid
 test/cost.ml           random-walk step counts for sides 5 to 100
-site/                  Quarto language study (HTML + PDF)
+STUDY.md               public language study (sections (a) through (h))
+docs/study.pdf         typeset PDF of the study
+docs/figures/          uniformity and cost charts
+site/                  Quarto sources used to draft the study (optional local render)
 scripts/gen-samples.sh regenerates every figure in site/assets with fixed seeds
 scripts/make-turnin.sh builds the flat turnin/ bundle and checks that it compiles
 ```
@@ -114,19 +109,24 @@ scripts/make-turnin.sh builds the flat turnin/ bundle and checks that it compile
 
 ## Make targets
 
-`make` (build), `make test`, `make run`, `make samples` (figures and data), `make site` (Quarto HTML + PDF),
-`make turnin` (flat bundle; set `DUE_DATE="..."` to fill the header field), `make native` (one ocamlopt call).
+`make` (build), `make test`, `make run`, `make samples` (figures and data), `make site` (optional Quarto HTML + PDF),
+`make turnin` (flat bundle; `DUE_DATE` defaults to November 16, 2026), `make native` (one ocamlopt call).
 
 ## Submission
 
+The TAs do not install translators on lectura, and OCaml does not need to be present there.
+The program is demonstrated later on a laptop, in a 15 to 20 minute demo scheduled with Part 3.
+
+Hand in the individual source files (not a zip or tar). The submission `README` is a plain text file with no extension; it points to the public study at [STUDY.md](STUDY.md).
+
 ```sh
-DUE_DATE="<Part 2 due date>" make turnin    # creates turnin/ and test-compiles it
-scp -r turnin <netid>@lectura.cs.arizona.edu:~/cs372-part2
+DUE_DATE="November 16, 2026" make turnin
+scp turnin/README turnin/*.ml turnin/*.mli <netid>@lectura.cs.arizona.edu:~/csc372/project/
 # on lectura:
-cd ~/cs372-part2 && ocamlopt -o maze grid.mli grid.ml wilson.mli wilson.ml \
-  render_text.mli render_text.ml render_svg.mli render_svg.ml main.ml && ./maze
-turnin cs372project README.md grid.mli grid.ml wilson.mli wilson.ml render_text.mli \
-  render_text.ml render_svg.mli render_svg.ml main.ml Makefile
+cd ~/csc372/project
+turnin cs372project README grid.mli grid.ml wilson.mli wilson.ml \
+  render_text.mli render_text.ml render_svg.mli render_svg.ml main.ml
+turnin -ls cs372project
 ```
 
 

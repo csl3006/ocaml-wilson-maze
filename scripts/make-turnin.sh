@@ -1,26 +1,27 @@
 #!/bin/sh
 # Flatten the sources into turnin/ for lectura. The bundle builds with one
-# plain compiler call, so no build tool is needed there:
+# plain compiler call (used on a laptop for the later demo; OCaml is not
+# required on lectura):
 #   ocamlopt -o maze grid.mli grid.ml wilson.mli wilson.ml \
 #     render_text.mli render_text.ml render_svg.mli render_svg.ml main.ml
 #
-# Set DUE_DATE to fill in the header field, for example:
-#   DUE_DATE="December 2, 2026" scripts/make-turnin.sh
+# DUE_DATE defaults to the Part 2 due date, for example:
+#   DUE_DATE="November 16, 2026" scripts/make-turnin.sh
 set -eu
 cd "$(dirname "$0")/.."
+
+DUE_DATE="${DUE_DATE:-November 16, 2026}"
 
 OUT=turnin
 FILES="grid.mli grid.ml wilson.mli wilson.ml render_text.mli render_text.ml render_svg.mli render_svg.ml"
 rm -rf "$OUT"
 mkdir -p "$OUT"
 for f in $FILES; do cp "lib/$f" "$OUT/"; done
-cp bin/main.ml README.md "$OUT/"
+cp bin/main.ml README "$OUT/"
 
-if [ -n "${DUE_DATE:-}" ]; then
-  for f in "$OUT"/*.ml "$OUT"/*.mli; do
-    sed -i.bak "s/<Part 2 due date>/$DUE_DATE/" "$f" && rm -f "$f.bak"
-  done
-fi
+for f in "$OUT"/*.ml "$OUT"/*.mli; do
+  sed -i.bak "s/<Part 2 due date>/$DUE_DATE/" "$f" && rm -f "$f.bak"
+done
 
 cat > "$OUT/Makefile" <<'MAKE'
 # Build the maze program with one ocamlopt call (no dune needed).
