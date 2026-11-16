@@ -303,6 +303,81 @@ Reliability in practice: `test/test_maze.ml` checks 7,200 mazes for the spanning
 The `?trace` hook added SVG frames, text tracing and the test of loop-free paths without any edit to the algorithm (`lib/wilson.ml`, lines 54 to 57).
 :::
 
+## (g) Support for data abstractions {#sec-abstraction}
+
+OCaml provides a rich set of built-in data structures and supports true abstract data types.
+Built in are tuples, lists, arrays, strings, records, variants, `option` and `result`.
+The standard library adds `Hashtbl`, `Map`, `Set`, `Queue`, `Stack`, `Buffer`, `Seq` and more [@ocamlmanual].
+
+**Provided abstractions in the program.** The maze code uses most of them.
+Arrays hold the walls and the walk; lists hold neighbors and paths; `Bytes` and `Buffer` build text and SVG; `option` and `result` report absent values and input errors.
+The tests add `Queue` for breadth-first search (`test/test_maze.ml`, line 37) and `Hashtbl` to count spanning trees (`test/uniformity.ml`, line 108).
+
+**Programmer-defined abstractions.** A module whose signature declares a type without its definition is an abstract data type with information hiding [@leroy1994].
+Callers can use the type only through the operations the signature lists.
+Functors such as `Map.Make` make an abstraction parametric over another module.
+Classes are a second route to encapsulation.
+
+**Grid.t as an abstract type.** `lib/grid.mli` declares only `type t` (line 34).
+Inside `lib/grid.ml`, `t` is a record with two `bool array` fields, `east` and `south`.
+Outside, the fields do not exist.
+This is what the compiler says when another module tries `let peek (g : Grid.t) = g.east`:
+
+```text
+{{< include assets/data/error-abstract.txt >}}
+```
+
+The invariant this protects is symmetry: the passage from cell $a$ to cell $b$ must equal the passage from $b$ to $a$.
+The representation stores each wall once, so the invariant holds by construction, and the abstract type ensures no outside code can store a second, inconsistent copy.
+
+**Changing the representation.** The two `bool array`s could become one bitset, packing 63 walls into each `int`.
+Only `create`, `connect`, `is_open` and `passage_count` in `lib/grid.ml` would change.
+`Wilson`, both renderers, `bin/main.ml` and all tests use `Grid.t` only through the interface, so none of them would need an edit or even notice.
+
+**Abstraction in Wilson.** `lib/wilson.mli` exports `generate` and the `event` type but hides `state`, `erase_loop`, `walk_from` and every other helper.
+The inferred interface in @sec-typing lists eight more values than the declared one.
+
+::: {.callout-note title="Evidence from the maze program"}
+`lib/grid.mli` (lines 34 to 80) is the whole contract for the maze data structure: one abstract type and eleven documented operations.
+@fig-abstraction shows a maze built entirely through that interface.
+:::
+
+![A 5 x 5 maze, seed 372, built only through the `Grid` interface (`maze --rows 5 --cols 5 --seed 372 --svg site/assets/maze-5x5.svg`).](assets/maze-5x5.svg){#fig-abstraction width="35%" fig-alt="A small 5 by 5 maze drawn with black wall lines."}
+
+## (h) Syntax {#sec-syntax}
+
+OCaml's syntax is concise and expression-based, with a few traps for newcomers.
+Three features make the maze code read well, and three would be worth changing.
+
+**Appealing 1: pattern matching on variants.** A `match` names each case and binds its contents in one line, and the compiler checks that no case is missing.
+`print_event` (`bin/main.ml`, lines 140 to 148) handles all six `Wilson.event` constructors in six lines.
+
+**Appealing 2: labeled arguments.** A call such as `Wilson.generate rng ~rows ~cols` documents itself, and the labels let arguments appear in any order.
+`~rows` alone is shorthand for `~rows:rows`, so labels cost nothing when the variable already has the right name.
+
+**Appealing 3: the pipeline operator.** `x |> f` applies `f` to `x`, so a chain of transformations reads left to right.
+`bin/main.ml` line 235 prints the maze with `Render_text.to_string ~doors:cfg.doors g |> print_string`.
+
+**Would change 1: nested `match` needs delimiters.** A `match` inside a `match` arm swallows all following arms unless it is wrapped in parentheses or `begin … end`.
+The formatter added such parentheses to `dimension` (`bin/main.ml`, lines 123 and 130).
+Forgetting them produces a type error far from the real mistake.
+
+**Would change 2: separate float operators.** `+.`, `-.`, `*.` and `/.` exist because there is no overloading.
+`test/uniformity.ml` line 123 reads `acc +. (d *. d /. e)`, and every mixed expression needs `float_of_int`.
+
+**Would change 3: postfix type application.** Types read backwards from most languages: `int list`, `bool array`, `(Grid.t -> event -> unit) option`.
+Long types such as the `trace` field in `lib/wilson.ml` (line 41) must be read right to left.
+
+A semicolon trap belongs on the same list: in `if c then a; b`, the `b` always runs, because `;` binds more loosely than `if` without `else`.
+
+The community has responded to these complaints with Reason, an alternative syntax for the same compiler and type system, designed to be comfortable for developers who know JavaScript or C-family languages [@reason].
+The existence of a full second syntax shows that the concerns above are widespread.
+
+::: {.callout-note title="Evidence from the maze program"}
+The same `match` syntax appears in `Grid.connect`, `parse_dimension`, `print_event` and `svg_tracer`, so learning it once covers selection throughout the program.
+The labels `~rows ~cols` appear in every call to `Grid.create` and `Wilson.generate`.
+:::
+
 ## References {.unnumbered}
 
 ::: {#refs}
