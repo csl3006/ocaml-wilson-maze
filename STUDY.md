@@ -32,6 +32,8 @@ This document answers the eight questions of the CSc 372 project, numbered 1 to 
 - [7. (g) Data abstractions](#7-g-data-abstractions)
 - [8. (h) Syntax](#8-h-syntax)
 - [Part 3: Creative Program](#part-3-creative-program)
+  - [Modules](#modules)
+  - [Build and run](#build-and-run-1)
 - [References](#references)
 
 ## The Maze Program
@@ -694,8 +696,68 @@ The existence of a full second syntax shows that the concerns above are widespre
 
 ## Part 3: Creative Program
 
-This section is reserved for Part 3 of the CSc 372 project, due December 7, 2026, at the beginning of class.
-It will be filled in by that date with at least two paragraphs about the creative program, added to this same public document.
+My Part 3 program is Mini ML, an interpreter for a small ML-style language, written from scratch in OCaml with only the standard library.
+It reads phrases such as `let rec map f l = ...;;`, infers the most general type of each one without any type annotations, evaluates it, and prints the name, type and value the way the OCaml toplevel does.
+The language has integers, booleans, strings, unit, pairs, lists, first-class functions with currying and closures, `let`, `let rec`, `if`, and `match` with nested patterns.
+For example, given the definition below, the interpreter answers with a fully polymorphic type that it worked out on its own:
+
+```text
+# let rec map f l =
+    match l with
+    | [] -> []
+    | x :: rest -> f x :: map f rest;;
+val map : ('a -> 'b) -> 'a list -> 'b list = <fun>
+
+# map (fun x -> x * x) [1; 2; 3];;
+- : int list = [1; 4; 9]
+```
+
+Every error is reported as a value and the session keeps going.
+A type error such as `1 + true` prints `Type error: this expression has type bool but an expression was expected of type int`, a syntax error gives the exact line and column, and a run-time failure such as `10 / 0` prints `Runtime error: division by zero`.
+The program never crashes on bad input.
+
+The hardest part was type inference.
+The interpreter uses the Hindley-Milner algorithm W (Hindley, 1969; Damas and Milner, 1982), the same idea that OCaml itself uses.
+Unification solves equations between types, and it needs an occurs check: without it, `fun x -> x x` would ask for a type `'a` equal to `'a -> 'b` and loop forever, while Mini ML reports `cannot build the infinite type 'a = 'a -> 'b`.
+Let-polymorphism was the second challenge.
+A name bound by `let` is generalized over the type variables that no enclosing binding can still change, so `let id x = x` can be used at `int` and at `string` in the same expression.
+The bug I learned the most from was in instantiation: reusing the substitution function to rename quantified variables made it follow a variable back to itself and loop, so renaming became its own small function that does not follow chains.
+
+The design decision I am proudest of is that the whole pipeline is pure and every stage returns a `result` instead of raising an exception.
+The substitution and the fresh-variable counter are threaded through inference as an immutable state record, and the evaluator represents a recursive function as a closure that rebinds its own name each time it is called, so no mutable back-pointer is needed.
+The abstract syntax tree is also shaped so that bad programs cannot be represented: a `let rec` node stores its parameter separately, so a recursive binding that is not a function is rejected by the parser and never reaches the type checker.
+OCaml made this natural.
+Variant types describe tokens, patterns, expressions, types and values, and the compiler checks that every `match` covers every case, which caught several missing cases while I was adding pairs and strings.
+Modules with `.mli` interfaces keep the typing environment, the run-time environment, the session and run-time values abstract, and the `let*` binding operator over `Result` keeps error handling short.
+The core of type inference, `unify` in [`lib_mini/infer.ml`](lib_mini/infer.ml#L68), is eleven lines of pattern matching on pairs of types.
+
+### Modules
+
+| Module | Role |
+|---|---|
+| [`Ast`](lib_mini/ast.mli) | Variant types for operators, patterns, expressions and top-level phrases |
+| [`Lexer`](lib_mini/lexer.mli) | Hand-written lexer with nested comments, string escapes and line and column positions |
+| [`Parser`](lib_mini/parser.mli) | Recursive-descent parser with OCaml's operator precedence |
+| [`Types`](lib_mini/types.mli) | The type representation and printing with `'a`, `'b` names |
+| [`Infer`](lib_mini/infer.mli) | Hindley-Milner inference: unification, occurs check, generalization and instantiation |
+| [`Eval`](lib_mini/eval.mli) | Environment-based evaluator with closures, recursive closures and pattern matching |
+| [`Toplevel`](lib_mini/toplevel.mli) | Runs one phrase through every stage and labels any error with the stage that failed |
+| [`mini.ml`](bin_mini/mini.ml) | Command-line driver: a file of phrases, or an interactive prompt |
+
+The test suite in [`test/test_mini.ml`](test/test_mini.ml) checks 20 phrases, including every kind of error, and the full demo session in [`examples/demo.txt`](examples/demo.txt) must reproduce [`examples/demo.expected`](examples/demo.expected) exactly.
+The video demonstration is submitted with the Part 3 turnin.
+
+### Build and run
+
+The flat turnin bundle builds with one compiler call:
+
+```sh
+ocamlopt -o mini ast.mli ast.ml lexer.mli lexer.ml parser.mli parser.ml types.mli types.ml infer.mli infer.ml eval.mli eval.ml toplevel.mli toplevel.ml mini.ml
+./mini demo.txt     # replay the demo session
+./mini              # interactive prompt; end each phrase with ;;
+```
+
+In this repository, `make mini` runs the same command, `dune exec mini -- examples/demo.txt` replays the demo, and `dune test` runs the Part 2 and Part 3 tests together.
 
 ## References
 
