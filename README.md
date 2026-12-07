@@ -17,6 +17,19 @@ Every maze is a uniform spanning tree of the grid graph, built with Wilson's alg
 (loop-erased random walks; D. B. Wilson, STOC 1996). Invalid input is rejected and asked for again;
 end of input exits with a message.
 
+## Part 3: Mini ML interpreter
+
+Part 3 is Mini ML, an interpreter for a small ML-style language with Hindley-Milner type inference,
+in [`lib_mini/`](lib_mini) and [`bin_mini/`](bin_mini). It infers and prints the type and value of each phrase,
+and reports syntax, type and run-time errors without crashing. See the
+[Part 3 section of the study](STUDY.md#part-3-creative-program).
+
+```sh
+dune exec mini -- examples/demo.txt   # replay the demo session
+dune exec mini                        # interactive prompt; end each phrase with ;;
+make mini && ./mini examples/demo.txt # one ocamlopt call, no dune needed
+```
+
 ## Build and run
 
 With dune (OCaml 5.x and dune 3.x):
