@@ -12,3 +12,4 @@ site/study.tex
 *.o
 /maze
 .vercel
+/mini

@@ -18,3 +18,5 @@ jobs:
       - run: opam exec -- dune test
       # The flat bundle must build with one plain compiler call, as on lectura.
       - run: opam exec -- make native && ./maze --rows 5 --cols 5 --seed 372
+      # Part 3: the interpreter bundle must also build with one compiler call.
+      - run: opam exec -- make mini && ./mini examples/demo.txt
