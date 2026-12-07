@@ -1,0 +1,47 @@
+(* Mini ML demo: every feature, then five errors handled cleanly. *)
+
+(* 1. Values and arithmetic *)
+let answer = 6 * 7;;
+"Hello, " ^ "CSc 372";;
+(1 + 2, not true);;
+
+(* 2. Functions, currying and closures *)
+let add x y = x + y;;
+let add5 = add 5;;
+add5 10;;
+
+(* 3. Polymorphism: types are inferred, never written *)
+let id x = x;;
+(id 3, id "three");;
+let compose f g x = f (g x);;
+
+(* 4. Recursion and pattern matching on lists *)
+let rec map f l =
+  match l with
+  | [] -> []
+  | x :: rest -> f x :: map f rest;;
+let rec fold f acc l =
+  match l with
+  | [] -> acc
+  | x :: rest -> fold f (f acc x) rest;;
+let rec range a b = if a > b then [] else a :: range (a + 1) b;;
+map (fun x -> x * x) (range 1 10);;
+fold (fun a b -> a + b) 0 (range 1 100);;
+let rec fact n = if n = 0 then 1 else n * fact (n - 1);;
+fact 20;;
+
+(* 5. Pairs and nested patterns *)
+let rec zip xs ys =
+  match xs, ys with
+  | x :: xs, y :: ys -> (x, y) :: zip xs ys
+  | _ -> [];;
+zip [1; 2; 3] ["one"; "two"; "three"];;
+let swap p = match p with (a, b) -> (b, a);;
+
+(* 6. Errors are reported, and the session keeps going *)
+1 + true;;
+let x = (3 + ) * 2;;
+undefined_name + 1;;
+let rec loop f = loop;;
+10 / 0;;
+answer;;

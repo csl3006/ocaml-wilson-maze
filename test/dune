@@ -3,6 +3,23 @@
  (modules test_maze)
  (libraries maze))
 
+(test
+ (name test_mini)
+ (modules test_mini)
+ (libraries mini))
+
+; Part 3: the recorded demo session must not change.
+
+(rule
+ (with-stdout-to
+  demo.out
+  (run %{exe:../bin_mini/mini.exe} %{dep:../examples/demo.txt})))
+
+(rule
+ (alias runtest)
+ (action
+  (diff ../examples/demo.expected demo.out)))
+
 ; Experiments that write data for the study site. They are slow, so they are
 ; built but not run by `dune test`:
 ;   dune exec test/uniformity.exe -- site/assets/data

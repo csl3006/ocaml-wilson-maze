@@ -1,0 +1,91 @@
+(* Mini ML demo: every feature, then five errors handled cleanly. *)
+(* 1. Values and arithmetic *)
+# let answer = 6 * 7;;
+val answer : int = 42
+
+# "Hello, " ^ "CSc 372";;
+- : string = "Hello, CSc 372"
+
+# (1 + 2, not true);;
+- : int * bool = (3, false)
+
+(* 2. Functions, currying and closures *)
+# let add x y = x + y;;
+val add : int -> int -> int = <fun>
+
+# let add5 = add 5;;
+val add5 : int -> int = <fun>
+
+# add5 10;;
+- : int = 15
+
+(* 3. Polymorphism: types are inferred, never written *)
+# let id x = x;;
+val id : 'a -> 'a = <fun>
+
+# (id 3, id "three");;
+- : int * string = (3, "three")
+
+# let compose f g x = f (g x);;
+val compose : ('a -> 'b) -> ('c -> 'a) -> 'c -> 'b = <fun>
+
+(* 4. Recursion and pattern matching on lists *)
+# let rec map f l =
+    match l with
+    | [] -> []
+    | x :: rest -> f x :: map f rest;;
+val map : ('a -> 'b) -> 'a list -> 'b list = <fun>
+
+# let rec fold f acc l =
+    match l with
+    | [] -> acc
+    | x :: rest -> fold f (f acc x) rest;;
+val fold : ('a -> 'b -> 'a) -> 'a -> 'b list -> 'a = <fun>
+
+# let rec range a b = if a > b then [] else a :: range (a + 1) b;;
+val range : int -> int -> int list = <fun>
+
+# map (fun x -> x * x) (range 1 10);;
+- : int list = [1; 4; 9; 16; 25; 36; 49; 64; 81; 100]
+
+# fold (fun a b -> a + b) 0 (range 1 100);;
+- : int = 5050
+
+# let rec fact n = if n = 0 then 1 else n * fact (n - 1);;
+val fact : int -> int = <fun>
+
+# fact 20;;
+- : int = 2432902008176640000
+
+(* 5. Pairs and nested patterns *)
+# let rec zip xs ys =
+    match xs, ys with
+    | x :: xs, y :: ys -> (x, y) :: zip xs ys
+    | _ -> [];;
+val zip : 'a list -> 'b list -> ('a * 'b) list = <fun>
+
+# zip [1; 2; 3] ["one"; "two"; "three"];;
+- : (int * string) list = [(1, "one"); (2, "two"); (3, "three")]
+
+# let swap p = match p with (a, b) -> (b, a);;
+val swap : 'a * 'b -> 'b * 'a = <fun>
+
+(* 6. Errors are reported, and the session keeps going *)
+# 1 + true;;
+Type error: this expression has type bool but an expression was expected of type int
+
+# let x = (3 + ) * 2;;
+Syntax error at line 43, column 14: expected an expression, but found ')'
+
+# undefined_name + 1;;
+Type error: unbound variable undefined_name
+
+# let rec loop f = loop;;
+Type error: cannot build the infinite type 'a = 'b -> 'a
+
+# 10 / 0;;
+Runtime error: division by zero
+
+# answer;;
+- : int = 42
+
