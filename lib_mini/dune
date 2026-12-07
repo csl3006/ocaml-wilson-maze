@@ -1,0 +1,6 @@
+; Part 3 interpreter. Unwrapped so the modules are plain Ast, Lexer, ...
+; exactly as in the flat turnin bundle, which is compiled without dune.
+
+(library
+ (name mini)
+ (wrapped false))
